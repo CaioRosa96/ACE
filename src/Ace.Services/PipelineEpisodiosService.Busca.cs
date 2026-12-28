@@ -138,6 +138,11 @@ public sealed partial class PipelineEpisodiosService
         var buscarTermoAsync = CriarBuscadorCacheado(cacheBuscaCiclo);
 
         var acumulados = new List<ReleaseCandidate>(lancamentosCache ?? []);
+        if (profile.PreferirDublado)
+        {
+            var dublados = await _indexer.BuscarDubladoAsync(canonical, 50, ct, ep.EpisodeNumber).ConfigureAwait(false);
+            acumulados = SeletorReleasesService.AcumularCandidatosUnicos(acumulados, dublados);
+        }
         var (candidato, _) = SeletorReleasesService.RanquearMelhorRelease(
             acumulados, canonical, aliases, ep.EpisodeNumber, profile);
 
@@ -162,6 +167,29 @@ public sealed partial class PipelineEpisodiosService
         {
             return _processadorLegendas.RegistrarFalhaBusca(
                 ep, "Nenhum release compatível encontrado até o momento.", refUtc);
+        }
+
+        if (candidato.Fonte is FonteRelease.AnimeFire && _downloaderDireto is not null
+            && candidato.MagnetUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            var pastaDireta = CaminhosPipeline.ObterPastaTempDownloads(_libraryDir, canonical, _tempDownloadsDir);
+            _fs.GarantirDiretorio(pastaDireta);
+            var destino = Path.Combine(pastaDireta, $"{CaminhosPipeline.SanitizarNomePasta(canonical)} - {ep.EpisodeNumber:0.##}.m3u8");
+            if (await _downloaderDireto.BaixarAsync(candidato.MagnetUrl, destino, ct).ConfigureAwait(false))
+            {
+                var pronto = ep with
+                {
+                    Status = EpisodeStatus.ProntoParaAssistir,
+                    TorrentHash = null,
+                    RawFilePath = destino,
+                    RetryCount = 0,
+                    LastAttemptAtUtc = null,
+                    ErrorMessage = null,
+                };
+                return PersistenciaEpisodioHelper.SalvarPosIoPreservandoEstado(_repo, pronto) ?? pronto;
+            }
+            return _processadorLegendas.RegistrarFalhaBusca(
+                ep, "Falha ao baixar playlist HLS dublado do AnimeFire.", refUtc);
         }
 
         if (!await DownloaderDisponivelAsync(ct).ConfigureAwait(false))

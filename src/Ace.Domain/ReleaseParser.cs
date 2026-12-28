@@ -169,7 +169,8 @@ public static partial class ReleaseParser
         string magnetUrl = "",
         string torrentHash = "",
         string pubDateUtc = "",
-        long sizeBytes = 0)
+        long sizeBytes = 0,
+        FonteRelease fonte = FonteRelease.Nyaa)
     {
         var epBruto = ExtrairEpisodioBruto(rawTitle);
         var (ehBatch, epIni, epFim, seasonNum) = ReleaseSanitizacao.ExtrairMetadadosBatch(
@@ -188,6 +189,11 @@ public static partial class ReleaseParser
         var codec = ExtrairCodec(rawTitle);
         var recap = !ehBatch && IsRecap(rawTitle, epNum);
         var (temPt, temMulti, _, _, engDubOnly) = ReleaseSanitizacao.ExtrairFlagsIdioma(rawTitle);
+        var dubladoPt = ReleaseSanitizacao.EhDubladoPt(rawTitle);
+        if (dubladoPt)
+        {
+            engDubOnly = false;
+        }
 
         return new ReleaseCandidate(
             RawTitle: rawTitle,
@@ -206,8 +212,10 @@ public static partial class ReleaseParser
             EpisodeEnd: epFim,
             SeasonNumber: seasonNum,
             HasMultiSub: temMulti,
-            HasPtSub: temPt,
-            IsEnglishDubOnly: engDubOnly);
+            HasPtSub: temPt || dubladoPt,
+            IsEnglishDubOnly: engDubOnly,
+            Fonte: fonte,
+            IsDubladoPt: dubladoPt);
     }
 
     /// <summary>Verifica equivalência completa de título e compatibilidade estrita de temporada, Part/Cour e Final Season.</summary>
@@ -275,7 +283,7 @@ public static partial class ReleaseParser
             return true;
         }
 
-        if (profile.PreferredGroups.Count > 0)
+        if (profile.PreferredGroups.Count > 0 && candidate.Fonte is FonteRelease.Nyaa)
         {
             var gruposAlvo = profile.PreferredGroups
                 .Where(g => !string.IsNullOrWhiteSpace(g))
@@ -333,6 +341,10 @@ public static partial class ReleaseParser
 
         score += PontuarCodec(candidate, profile);
         score += PontuarIdioma(candidate, profile);
+        if (profile.PreferirDublado)
+        {
+            score += candidate.IsDubladoPt ? 60 : -40;
+        }
         return Math.Max(1, score);
     }
 
@@ -493,7 +505,11 @@ public static partial class ReleaseParser
         var alvoPt = (profile.TargetSubtitleLang ?? string.Empty).Trim().StartsWith("pt", StringComparison.OrdinalIgnoreCase);
 
         var bonus = 0;
-        if (temPt && alvoPt)
+        if (candidate.IsDubladoPt && alvoPt)
+        {
+            bonus += 45;
+        }
+        else if (temPt && alvoPt)
         {
             bonus += 35;
         }

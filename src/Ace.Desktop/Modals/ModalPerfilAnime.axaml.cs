@@ -55,6 +55,7 @@ public sealed partial class ModalPerfilAnime : Window
 
         ComboPreferirBatch.ItemsSource = ProfileOptions.OpcoesPreferirBatch.Select(b => b.Rotulo).ToArray();
         ComboPreferirBatch.SelectedIndex = Math.Max(0, ProfileOptions.OpcoesPreferirBatch.ToList().FindIndex(b => b.Valor == p.PreferirBatch));
+        ChkDublado.IsChecked = p.PreferirDublado;
 
         TxtJanelaOnDemand.Text = p.OnDemandJanela.ToString();
         TxtFaixaInicio.Text = p.FaixaInicio.ToString();
@@ -111,7 +112,8 @@ public sealed partial class ModalPerfilAnime : Window
             onDemandJanela: ProfileOptions.ParseInteiroOpcional(TxtJanelaOnDemand.Text, 1) ?? 3,
             faixaInicio: faixaInicio,
             faixaFim: faixaFim,
-            preferirBatch: prefBatch);
+            preferirBatch: prefBatch,
+            preferirDublado: ChkDublado.IsChecked == true);
 
         _vm.SalvarPerfilAnime(_anime.AnilistId, novo);
         Close();

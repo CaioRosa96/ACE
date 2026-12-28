@@ -12,6 +12,7 @@ public sealed partial class PipelineEpisodiosService
     private readonly RetradutorLegendasService _retradutor;
     private readonly AuditoriaBibliotecaService _auditoria;
     private readonly Func<CancellationToken, Task<bool>>? _assegurarDownloaderOnlineAsync;
+    private readonly IDownloaderDiretoPort? _downloaderDireto;
     private IIndexerPort _indexer;
     private IDownloaderPort _downloader;
     private IPostProcessorPort _postProcessor;
@@ -27,7 +28,8 @@ public sealed partial class PipelineEpisodiosService
         string libraryDir,
         int maxBuscaRetries = 10,
         string? tempDownloadsDir = null,
-        Func<CancellationToken, Task<bool>>? assegurarDownloaderOnlineAsync = null)
+        Func<CancellationToken, Task<bool>>? assegurarDownloaderOnlineAsync = null,
+        IDownloaderDiretoPort? downloaderDireto = null)
     {
         if (string.IsNullOrWhiteSpace(libraryDir))
         {
@@ -42,6 +44,7 @@ public sealed partial class PipelineEpisodiosService
         _libraryDir = libraryDir.Trim();
         _tempDownloadsDir = tempDownloadsDir;
         _assegurarDownloaderOnlineAsync = assegurarDownloaderOnlineAsync;
+        _downloaderDireto = downloaderDireto;
 
         _processadorLegendas = new ProcessadorLegendasService(
             _repo, _postProcessor, _fs, _libraryDir, PoliticaBackoffBusca.MaximoTentativasTraducao);

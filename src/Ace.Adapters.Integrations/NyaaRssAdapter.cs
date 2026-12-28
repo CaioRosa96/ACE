@@ -108,6 +108,22 @@ public sealed class NyaaRssAdapter : IIndexerPort, IDisposable
         return ParsearFeed(xmlTexto, limit);
     }
 
+    public async Task<IReadOnlyList<ReleaseCandidate>> BuscarDubladoAsync(
+        string termo,
+        int limit = 50,
+        CancellationToken ct = default,
+        double? episodioNumero = null)
+    {
+        var xmlTexto = await BaixarXmlAsync(ConstruirUrlBusca(_rssUrl, $"[Dublado] PT-BR {termo}"), ct).ConfigureAwait(false);
+        if (xmlTexto is null)
+        {
+            throw new HttpRequestException($"Nyaa RSS indisponível para busca dublado: {termo}");
+        }
+        return ParsearFeed(xmlTexto, limit)
+            .Where(c => ReleaseSanitizacao.EhDubladoPt(c.RawTitle))
+            .ToList();
+    }
+
     private const int LimiteBytesFeed = 5_000_000;
 
     public IReadOnlyList<ReleaseCandidate> ParsearFeed(string? xmlTexto, int limit)

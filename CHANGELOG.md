@@ -7,6 +7,7 @@ Todas as mudanças relevantes deste projeto são documentadas neste arquivo, seg
 ## [Não lançado]
 
 ### Corrigido
+- **Dublados PT-BR:** AnimeFire via API real `https://api.animefire.one` (`/animes/pesquisar?audio=dublado`, `/anime/{id}`, `/episode/{id}`), com fixtures capturadas ao vivo; stream é HLS (.m3u8), não MP4. LegendasBR removida (`legendasbr.com` NXDOMAIN em 1.1.1.1 e 8.8.8.8). Falhas de fonte expostas em `IndexerDubladoComposto.UltimosErros`.
 - **Auto-atualizador:** a troca de versão não apaga mais pastas e arquivos do usuário na pasta do ACE, e o rollback desfaz somente o que a própria atualização trocou, sem perder itens que ainda não estavam no backup. Pacote sem `ACE.exe` é recusado antes de qualquer alteração.
 - **qBittorrent gerenciado:** uma sonda que expira sem resposta não troca mais a porta nem reescreve o INI do perfil.
 - **Substituição PT-BR e player:** confirmar, cancelar ou reproduzir não regrava mais uma cópia antiga do episódio; confirmar e cancelar aguardam o ciclo em andamento.
